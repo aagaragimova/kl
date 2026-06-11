@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tug Of War Cats FIXED</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent}
+body{display:flex;justify-content:center;align-items:center}
+#game{width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;padding:4px}
+.top{display:flex;gap:12px;margin-bottom:6px}
+.panel{background:#fff;padding:6px 12px;border-radius:12px;font-size:18px;font-weight:bold}
+#question{background:#fff;padding:12px 20px;border-radius:16px;font-size:24px;font-weight:bold;margin-bottom:6px}
+#message{height:28px;font-size:20px;font-weight:bold}
+.players{width:100%;display:flex;justify-content:center;gap:120px;padding:0 15px}
+.player{width:180px;text-align:center}
+.player h2{font-size:20px;margin-bottom:6px}
+.player input{width:170px;padding:10px;font-size:24px;text-align:center;border-radius:10px}
+.player button{margin-top:6px;padding:6px 12px}
+.score{margin-top:6px;font-size:18px;font-weight:bold}
+.active{outline:4px solid #4CAF50;border-radius:20px;padding:10px}
+#arena{flex:1;display:flex;justify-content:center;align-items:center;width:100%;margin-top:-150px;}
+#cats{width:550px;max-width:75vw;transition:transform .8s ease}
+#winnerScreen{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;justify-content:center;align-items:center;flex-direction:column;color:#fff}
+</style>
+</head>
+<body>
+ 
+<div id="startScreen" style="position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;color:white;z-index:2000">
+<h1>Enter Player Names</h1>
+<input id="name1" placeholder="Player 1" style="padding:10px;font-size:20px">
+<input id="name2" placeholder="Player 2" style="padding:10px;font-size:20px">
+<button onclick="startGame()" style="padding:12px 24px;font-size:20px">START GAME</button>
+</div>
+ 
+<div id="game">
+<div class="top"><div class="panel" id="counter"></div><div class="panel" id="timer"></div></div>
+<div id="question"></div>
+<div id="message"></div>
+ 
+<div class="players">
+<div class="player" id="player1">
+<h2>PLAYER 1</h2>
+<input id="p1"><br>
+<button onclick="submitAnswer(1)">ANSWER</button>
+<div class="score" id="score1">Score: 0</div>
+</div>
+ 
+<div class="player" id="player2">
+<h2>PLAYER 2</h2>
+<input id="p2"><br>
+<button onclick="submitAnswer(2)">ANSWER</button>
+<div class="score" id="score2">Score: 0</div>
+</div>
+</div>
+ 
+<div id="arena"><img id="cats" src="https://i.ibb.co/6cQyf5fg/10.png"></div>
+</div>
+ 
+<div id="winnerScreen">
+<h1 id="winnerTitle"></h1>
+<div id="finalScore"></div>
+<br>
+<button id="restartBtn" onclick="location.reload()" style="padding:12px 24px;font-size:20px;border:none;border-radius:12px;cursor:pointer;">START AGAIN</button>
+</div>
+ 
+<script>
+ 
+let player1Name="Player 1";
+let player2Name="Player 2";
+ 
+function startGame(){
+player1Name=document.getElementById('name1').value.trim()||'Player 1';
+player2Name=document.getElementById('name2').value.trim()||'Player 2';
+ 
+const h2s=document.querySelectorAll('.player h2');
+h2s[0].textContent=player1Name;
+h2s[1].textContent=player2Name;
+ 
+document.getElementById('startScreen').style.display='none';
+loadQuestion();
+}
+ 
+const allQuestions=[
+["I ___ happy.","am"],
+["She ___ my friend.","is"],
+["They ___ at school.","are"],
+["We ___ ready.","are"],
+["He ___ a teacher.","is"],
+["You ___ kind.","are"],
+["It ___ cold today.","is"],
+["I ___ ten years old.","am"],
+["The dogs ___ hungry.","are"],
+["My mom ___ busy.","is"]
+];
+ 
+const questions=[...allQuestions].sort(()=>Math.random()-0.5).slice(0,10);
+ 
+const player1=document.getElementById("player1");
+const player2=document.getElementById("player2");
+const p1=document.getElementById("p1");
+const p2=document.getElementById("p2");
+const question=document.getElementById("question");
+const counter=document.getElementById("counter");
+const timerBox=document.getElementById("timer");
+const message=document.getElementById("message");
+ 
+let current=0,turn=1,score1=0,score2=0,tugPosition=0,timer=30,interval;
+ 
+function updateTurn(){
+player1.classList.toggle("active",turn===1);
+player2.classList.toggle("active",turn===2);
+}
+ 
+function loadQuestion(){
+if(current>=questions.length){finishGame();return;}
+question.textContent=questions[current][0];
+counter.textContent=`Question ${current+1}/${questions.length}`;
+updateTurn();
+startTimer();
+}
+ 
+function startTimer(){
+clearInterval(interval);
+timer=30;
+timerBox.textContent=timer;
+interval=setInterval(()=>{
+timer--;
+timerBox.textContent=timer;
+if(timer<=0){
+clearInterval(interval);
+wrongAnswer();
+}
+},1000);
+}
+ 
+function submitAnswer(player){
+if(player!==turn) return;
+ 
+clearInterval(interval);
+ 
+const input=player===1?p1:p2;
+const value=input.value.trim().toLowerCase();
+input.value="";
+ 
+if(value===questions[current][1]){
+correctAnswer(player);
+}else{
+wrongAnswer();
+}
+}
+ 
+function correctAnswer(player){
+message.textContent="Correct!";
+message.style.color="green";playCorrectSound();
+ 
+if(player===1){
+score1++;
+tugPosition-=25;
+}else{
+score2++;
+tugPosition+=25;
+}
+ 
+document.getElementById("cats").style.transform=`translateX(${tugPosition}px)`;
+ 
+current++;
+turn = turn===1 ? 2 : 1;   // <-- исправлено переключение
+setTimeout(loadQuestion,800);
+}
+ 
+function wrongAnswer(){
+message.textContent="Wrong!";
+message.style.color="red";playWrongSound();
+ 
+current++;
+turn = turn===1 ? 2 : 1;   // <-- исправлено переключение
+setTimeout(loadQuestion,800);
+}
+ 
+function finishGame(){
+document.getElementById("winnerScreen").style.display="flex";playWinnerSound();
+document.getElementById("winnerTitle").textContent = score1>score2 ? "🏆 "+player1Name+" WINS!" : score2>score1 ? "🏆 "+player2Name+" WINS!" : "🤝 DRAW!";
+document.getElementById("finalScore").textContent=`${score1} : ${score2}`;
+}
+ 
+p1.addEventListener("keydown",e=>{if(e.key==="Enter")submitAnswer(1)});
+p2.addEventListener("keydown",e=>{if(e.key==="Enter")submitAnswer(2)});
+ 
+ 
+ 
+function beep(freq,duration){
+const ctx=new (window.AudioContext||window.webkitAudioContext)();
+const osc=ctx.createOscillator();
+const gain=ctx.createGain();
+osc.type="sine";
+osc.frequency.value=freq;
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.start();
+gain.gain.setValueAtTime(0.2,ctx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+duration);
+osc.stop(ctx.currentTime+duration);
+}
+ 
+function playCorrectSound(){
+beep(800,0.25);
+}
+ 
+function playWrongSound(){
+beep(250,0.4);
+}
+ 
+function playWinnerSound(){
+const notes=[523,659,784,1046];
+notes.forEach((n,i)=>{
+setTimeout(()=>beep(n,0.35),i*180);
+});
+}
+ 
+</script>
+</body>
+</html>
